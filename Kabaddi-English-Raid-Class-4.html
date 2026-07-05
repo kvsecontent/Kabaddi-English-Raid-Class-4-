@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kabaddi English Raid - Grade 4</title>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+        font-family: 'Arial', sans-serif;
+        background: linear-gradient(to bottom, #fff3e0 0%, #ffe0b2 100%);
+        min-height:100vh;
+        overflow-x:hidden;
+    }
+    .top-bar {
+        background: linear-gradient(90deg, #d84315, #4527a0);
+        padding:14px 24px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        box-shadow:0 3px 10px rgba(0,0,0,0.25);
+    }
+    .top-bar h1 {
+        color:white;
+        font-size:1.6em;
+        text-shadow:2px 2px 4px rgba(0,0,0,0.3);
+    }
+    .game-subtitle { color:#ffe0b2; font-size:1em; font-weight:bold; }
+
+    /* START SCREEN */
+    #startScreen {
+        max-width:900px;
+        margin:40px auto;
+        background:white;
+        border-radius:20px;
+        padding:40px;
+        box-shadow:0 10px 30px rgba(0,0,0,0.2);
+        text-align:center;
+    }
+    #startScreen h2 { color:#d84315; font-size:2em; margin-bottom:20px; }
+    .rules-box {
+        background:#fff3e0;
+        border:3px dashed #ff9800;
+        border-radius:14px;
+        padding:20px;
+        text-align:left;
+        margin:20px 0;
+        font-size:1.05em;
+        line-height:1.7;
+        color:#4e342e;
+    }
+    .rules-box b { color:#d84315; }
+    #startScreen button, #playAgainBtn {
+        background:linear-gradient(90deg,#d84315,#ff6f00);
+        color:white;
+        border:none;
+        padding:16px 46px;
+        font-size:1.3em;
+        font-weight:bold;
+        border-radius:50px;
+        cursor:pointer;
+        margin-top:10px;
+        box-shadow:0 6px 16px rgba(216,67,21,0.4);
+        transition:transform 0.15s;
+    }
+    #startScreen button:hover, #playAgainBtn:hover { transform:scale(1.05); }
+
+    /* GAME SCREEN */
+    #gameScreen { display:none; max-width:1100px; margin:20px auto; padding:0 16px 40px; }
+
+    .scoreboard {
+        display:flex;
+        justify-content:space-between;
+        gap:16px;
+        margin-bottom:18px;
+    }
+    .team-card {
+        flex:1;
+        border-radius:16px;
+        padding:14px 18px;
+        color:white;
+        box-shadow:0 4px 12px rgba(0,0,0,0.2);
+        transition:box-shadow 0.3s, transform 0.3s;
+    }
+    .team-card.team1 { background:linear-gradient(135deg,#e64a19,#ff8a50); }
+    .team-card.team2 { background:linear-gradient(135deg,#1565c0,#42a5f5); }
+    .team-card.active-turn { transform:scale(1.04); box-shadow:0 0 0 4px gold, 0 6px 18px rgba(0,0,0,0.35); }
+    .team-card .tname { font-size:1.15em; font-weight:bold; }
+    .team-card .tscore { font-size:2em; font-weight:bold; margin:4px 0; }
+    .team-card .tmeta { font-size:0.9em; opacity:0.95; }
+
+    /* MAT */
+    .mat-wrap {
+        background:#6d4c41;
+        border-radius:18px;
+        padding:14px;
+        box-shadow:0 8px 20px rgba(0,0,0,0.3);
+        margin-bottom:18px;
+    }
+    .mat {
+        position:relative;
+        display:flex;
+        height:150px;
+        border-radius:12px;
+        overflow:hidden;
+        border:4px solid #fff8e1;
+    }
+    .mat-half {
+        flex:1;
+        position:relative;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        flex-wrap:wrap;
+        padding:10px 24px;
+    }
+    .mat-half.h1 { background:repeating-linear-gradient(135deg,#ffab91,#ffab91 20px,#ff8a65 20px,#ff8a65 40px); }
+    .mat-half.h2 { background:repeating-linear-gradient(135deg,#90caf9,#90caf9 20px,#64b5f6 20px,#64b5f6 40px); }
+    .mid-line {
+        position:absolute;
+        left:50%; top:0; bottom:0;
+        width:4px;
+        background:repeating-linear-gradient(white,white 10px,transparent 10px,transparent 20px);
+        transform:translateX(-50%);
+        z-index:3;
+    }
+    .player-token {
+        width:34px; height:34px;
+        border-radius:50%;
+        background:#fff8e1;
+        border:3px solid rgba(0,0,0,0.25);
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.1em;
+        transition:transform 0.4s ease, opacity 0.4s ease;
+    }
+    .player-token.out {
+        transform:scale(0);
+        opacity:0;
+    }
+    .raider {
+        position:absolute;
+        top:50%;
+        width:44px; height:44px;
+        border-radius:50%;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.4em;
+        transform:translate(-50%,-50%);
+        transition:left 0.8s cubic-bezier(.4,0,.2,1);
+        z-index:5;
+        box-shadow:0 0 0 4px gold, 0 4px 10px rgba(0,0,0,0.4);
+        background:white;
+    }
+    .raider.hidden { display:none; }
+    .raider.caught { box-shadow:0 0 0 4px #d32f2f, 0 4px 10px rgba(0,0,0,0.4); }
+
+    .raid-banner {
+        text-align:center;
+        font-size:1.3em;
+        font-weight:bold;
+        color:#4e342e;
+        margin-bottom:10px;
+        min-height:1.6em;
+    }
+
+    /* QUESTION PANEL */
+    .question-panel {
+        background:white;
+        border-radius:18px;
+        padding:24px;
+        box-shadow:0 6px 18px rgba(0,0,0,0.15);
+    }
+    .timer-bar-outer {
+        width:100%;
+        height:14px;
+        background:#eee;
+        border-radius:10px;
+        overflow:hidden;
+        margin-bottom:16px;
+    }
+    .timer-bar-inner {
+        height:100%;
+        background:linear-gradient(90deg,#43a047,#c0ca33);
+        width:100%;
+        transition:width 1s linear, background 0.3s;
+    }
+    .question-text {
+        font-size:1.6em;
+        font-weight:bold;
+        text-align:center;
+        color:#333;
+        margin-bottom:22px;
+        min-height:1.4em;
+    }
+    .options-grid {
+        display:grid;
+        grid-template-columns:repeat(3,1fr);
+        gap:16px;
+    }
+    .option-btn {
+        background:#f5f5f5;
+        border:3px solid #ddd;
+        border-radius:14px;
+        padding:20px 10px;
+        font-size:1.3em;
+        font-weight:bold;
+        color:#333;
+        cursor:pointer;
+        transition:all 0.2s;
+    }
+    .option-btn:hover:not(:disabled) { border-color:#ff9800; background:#fff3e0; transform:translateY(-2px); }
+    .option-btn:disabled { cursor:default; }
+    .option-btn.correct { background:#c8e6c9; border-color:#43a047; color:#1b5e20; }
+    .option-btn.wrong { background:#ffcdd2; border-color:#e53935; color:#b71c1c; }
+
+    .feedback-msg {
+        text-align:center;
+        font-size:1.4em;
+        font-weight:bold;
+        margin-top:16px;
+        min-height:1.4em;
+    }
+    .feedback-msg.success { color:#2e7d32; }
+    .feedback-msg.fail { color:#c62828; }
+
+    /* END SCREEN */
+    #endScreen {
+        display:none;
+        max-width:800px;
+        margin:60px auto;
+        background:white;
+        border-radius:20px;
+        padding:44px;
+        text-align:center;
+        box-shadow:0 10px 30px rgba(0,0,0,0.25);
+    }
+    #endScreen h2 { font-size:2.4em; margin-bottom:14px; }
+    #endScreen .final-score { font-size:1.5em; margin:18px 0; color:#4e342e; font-weight:bold; }
+    #endScreen .reason { font-size:1.1em; color:#666; margin-bottom:20px; }
+
+    @media (max-width:700px) {
+        .options-grid { grid-template-columns:1fr; }
+        .mat-half { padding:6px 10px; gap:5px; }
+        .player-token { width:26px; height:26px; font-size:0.9em; }
+        .top-bar h1 { font-size:1.2em; }
+    }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+    <h1>🤼 KABADDI ENGLISH RAID 🤼</h1>
+    <div class="game-subtitle">English Language Challenge - Grade 4</div>
+</div>
+
+<div id="startScreen">
+    <h2>🤼 Kabaddi English Raid - Class 4 🤼</h2>
+    <div class="rules-box">
+        <b>How to Play:</b><br><br>
+        🚩 Two teams take turns "raiding" with an English grammar/vocabulary question (15 seconds per raid).<br><br>
+        ✅ <b>Correct answer</b> = Successful raid! Your team scores <b>+2 points</b> and tags <b>1 opponent player</b> out.<br><br>
+        ❌ <b>Wrong answer / time out</b> = Raider caught! Opponent scores <b>+1 point</b> and <b>your team loses 1 player</b>.<br><br>
+        🏆 Each team starts with <b>7 players</b>. A team is <b>ALL OUT</b> when it has 0 players left — game over instantly!<br><br>
+        ⏱️ If nobody goes All Out, the game ends after <b>10 raids each</b> — highest score wins.
+    </div>
+    <button onclick="startGame()">🚩 Start the Match</button>
+</div>
+
+<div id="gameScreen">
+    <div class="scoreboard">
+        <div class="team-card team1" id="team1Card">
+            <div class="tname">🟧 Team 1</div>
+            <div class="tscore" id="team1ScoreDisplay">0</div>
+            <div class="tmeta">Players left: <span id="team1PlayersDisplay">7</span>/7</div>
+            <div class="tmeta">Raids: <span id="team1RaidsDisplay">0</span>/10</div>
+        </div>
+        <div class="team-card team2" id="team2Card">
+            <div class="tname">🟦 Team 2</div>
+            <div class="tscore" id="team2ScoreDisplay">0</div>
+            <div class="tmeta">Players left: <span id="team2PlayersDisplay">7</span>/7</div>
+            <div class="tmeta">Raids: <span id="team2RaidsDisplay">0</span>/10</div>
+        </div>
+    </div>
+
+    <div class="mat-wrap">
+        <div class="mat">
+            <div class="mid-line"></div>
+            <div class="mat-half h1" id="team1Mat"></div>
+            <div class="mat-half h2" id="team2Mat"></div>
+            <div class="raider hidden" id="raider">🏃</div>
+        </div>
+    </div>
+
+    <div class="raid-banner" id="raidBanner">Get Ready...</div>
+
+    <div class="question-panel">
+        <div class="timer-bar-outer"><div class="timer-bar-inner" id="timerBar"></div></div>
+        <div class="question-text" id="questionText">Loading question...</div>
+        <div class="options-grid" id="optionsGrid"></div>
+        <div class="feedback-msg" id="feedbackMsg"></div>
+    </div>
+</div>
+
+<div id="endScreen">
+    <h2 id="endTitle">🏆 Match Over!</h2>
+    <div class="reason" id="endReason"></div>
+    <div class="final-score" id="endScore"></div>
+    <button id="playAgainBtn" onclick="location.reload()">🔄 Play Again (New Set)</button>
+</div>
+
+<script>
+        // Five different question sets for Team 1 - English Language Grade 4
+        const team1QuestionSets = [
+            // Set 1 - Degrees of Comparison, Nouns, Antonyms
+            [
+                { question: "Comparative of 'tall' is:", answer: "Taller", wrongOptions: ["Tallest", "More tall"] },
+                { question: "Superlative of 'big' is:", answer: "Biggest", wrongOptions: ["Bigger", "More big"] },
+                { question: "Which is an abstract noun?", answer: "Honesty", wrongOptions: ["Table", "Dog"] },
+                { question: "A group of soldiers is called a:", answer: "Troop", wrongOptions: ["Herd", "Flock"] },
+                { question: "Opposite of 'difficult' is:", answer: "Easy", wrongOptions: ["Hard", "Tough"] },
+                { question: "Opposite of 'ancient' is:", answer: "Modern", wrongOptions: ["Old", "Ageless"] },
+                { question: "Comparative of 'good' is:", answer: "Better", wrongOptions: ["Gooder", "Best"] },
+                { question: "Which is a proper noun?", answer: "Ganga", wrongOptions: ["River", "Water"] },
+                { question: "A word that means 'enormous' is:", answer: "Huge", wrongOptions: ["Tiny", "Small"] },
+                { question: "Superlative of 'happy' is:", answer: "Happiest", wrongOptions: ["Happier", "More happy"] }
+            ],
+            // Set 2 - Future Tense, Homophones, Spellings
+            [
+                { question: "Future tense of 'She writes a letter.' is:", answer: "She will write a letter", wrongOptions: ["She wrote a letter", "She writes a letter"] },
+                { question: "Choose the correct word: 'Put the books over ___.'", answer: "there", wrongOptions: ["their", "they're"] },
+                { question: "Choose the correct word: '___ bag is red.'", answer: "Their", wrongOptions: ["There", "They're"] },
+                { question: "The correct spelling is:", answer: "Necessary", wrongOptions: ["Neccessary", "Necesary"] },
+                { question: "The correct spelling is:", answer: "Definitely", wrongOptions: ["Definately", "Definitly"] },
+                { question: "The helping verb used for future tense is:", answer: "Will", wrongOptions: ["Is", "Was"] },
+                { question: "Choose the correct homophone of 'flower':", answer: "Flour", wrongOptions: ["Flowur", "Flor"] },
+                { question: "Choose the correct homophone of 'write':", answer: "Right", wrongOptions: ["Root", "Rate"] },
+                { question: "The correct spelling is:", answer: "Separate", wrongOptions: ["Seperate", "Separete"] },
+                { question: "Future tense of 'They play football.' is:", answer: "They will play football", wrongOptions: ["They played football", "They are playing football"] }
+            ],
+            // Set 3 - Punctuation, Prepositions, Collective Nouns
+            [
+                { question: "Which punctuation mark ends a question?", answer: "Question mark", wrongOptions: ["Exclamation mark", "Full stop"] },
+                { question: "Which punctuation mark shows strong feeling?", answer: "Exclamation mark", wrongOptions: ["Question mark", "Full stop"] },
+                { question: "Find the preposition: 'The cat is under the table.'", answer: "Under", wrongOptions: ["Table", "Cat"] },
+                { question: "Which preposition means 'in the middle of two things'?", answer: "Between", wrongOptions: ["Among", "Beside"] },
+                { question: "A group of ships is called a:", answer: "Fleet", wrongOptions: ["Herd", "Flock"] },
+                { question: "A group of singers is called a:", answer: "Choir", wrongOptions: ["Team", "Group"] },
+                { question: "Which punctuation mark separates items in a list?", answer: "Comma", wrongOptions: ["Full stop", "Colon"] },
+                { question: "Find the preposition: 'The bird flew over the tree.'", answer: "Over", wrongOptions: ["On", "At"] },
+                { question: "A group of geese is called a:", answer: "Gaggle", wrongOptions: ["Flock", "Herd"] },
+                { question: "Which sentence uses punctuation correctly?", answer: "I have a dog, a cat, and a bird.", wrongOptions: ["I have a dog a cat and a bird", "I have, a dog a cat and a bird"] }
+            ],
+            // Set 4 - Prefixes/Suffixes, One-Word Substitution, Adjectives
+            [
+                { question: "Add a prefix to 'happy' to mean the opposite:", answer: "Unhappy", wrongOptions: ["Inhappy", "Dishappy"] },
+                { question: "Add a prefix to 'possible' to mean the opposite:", answer: "Impossible", wrongOptions: ["Unpossible", "Nonpossible"] },
+                { question: "Add a suffix to 'care' to mean 'full of care':", answer: "Careful", wrongOptions: ["Careless", "Caring"] },
+                { question: "Add a suffix to 'help' to mean 'without help':", answer: "Helpless", wrongOptions: ["Helpful", "Helping"] },
+                { question: "One word for 'a person who teaches' is:", answer: "Teacher", wrongOptions: ["Student", "Preacher"] },
+                { question: "One word for 'a place where books are kept' is:", answer: "Library", wrongOptions: ["Bookstore", "Office"] },
+                { question: "Which word is an adjective of size?", answer: "Enormous", wrongOptions: ["Quickly", "Under"] },
+                { question: "Which word is an adjective of quality?", answer: "Honest", wrongOptions: ["Quickly", "Slowly"] },
+                { question: "One word for 'a person who cannot read or write' is:", answer: "Illiterate", wrongOptions: ["Literate", "Ignorant"] },
+                { question: "Add a prefix to 'write' to mean 'write again':", answer: "Rewrite", wrongOptions: ["Unwrite", "Prewrite"] }
+            ],
+            // Set 5 - Conjunctions, Silent Letters, Mixed Grammar
+            [
+                { question: "Which conjunction joins two contrasting ideas?", answer: "But", wrongOptions: ["And", "So"] },
+                { question: "Which conjunction shows reason?", answer: "Because", wrongOptions: ["And", "But"] },
+                { question: "Which word has a silent letter?", answer: "Knife", wrongOptions: ["Table", "Chair"] },
+                { question: "Which word has a silent letter?", answer: "Comb", wrongOptions: ["Camp", "Cost"] },
+                { question: "Which word is a conjunction?", answer: "Or", wrongOptions: ["Quickly", "Under"] },
+                { question: "Choose the correct sentence:", answer: "He and I are friends.", wrongOptions: ["Him and I are friends.", "Me and him are friends."] },
+                { question: "Which word has a silent letter?", answer: "Honest", wrongOptions: ["Happy", "Hungry"] },
+                { question: "Choose the correct helping verb: 'They ___ playing outside.'", answer: "are", wrongOptions: ["is", "am"] },
+                { question: "Which sentence is in future tense?", answer: "We shall meet tomorrow.", wrongOptions: ["We met yesterday.", "We meet daily."] },
+                { question: "Which conjunction joins similar ideas?", answer: "And", wrongOptions: ["But", "Or"] }
+            ]
+        ];
+
+        // Five different question sets for Team 2 - English Language Grade 4
+        const team2QuestionSets = [
+            // Set 1 - Degrees of Comparison, Nouns, Antonyms
+            [
+                { question: "Comparative of 'small' is:", answer: "Smaller", wrongOptions: ["Smallest", "More small"] },
+                { question: "Superlative of 'fast' is:", answer: "Fastest", wrongOptions: ["Faster", "More fast"] },
+                { question: "Which is an abstract noun?", answer: "Kindness", wrongOptions: ["Chair", "Bird"] },
+                { question: "A group of wolves is called a:", answer: "Pack", wrongOptions: ["Herd", "Flock"] },
+                { question: "Opposite of 'wide' is:", answer: "Narrow", wrongOptions: ["Broad", "Large"] },
+                { question: "Opposite of 'increase' is:", answer: "Decrease", wrongOptions: ["Grow", "Expand"] },
+                { question: "Comparative of 'bad' is:", answer: "Worse", wrongOptions: ["Badder", "Worst"] },
+                { question: "Which is a proper noun?", answer: "Himalayas", wrongOptions: ["Mountain", "Hill"] },
+                { question: "A word that means 'tiny' is:", answer: "Minute", wrongOptions: ["Giant", "Huge"] },
+                { question: "Superlative of 'clever' is:", answer: "Cleverest", wrongOptions: ["Cleverer", "More clever"] }
+            ],
+            // Set 2 - Future Tense, Homophones, Spellings
+            [
+                { question: "Future tense of 'He reads a book.' is:", answer: "He will read a book", wrongOptions: ["He read a book", "He reads a book"] },
+                { question: "Choose the correct word: '___ is a nice day.'", answer: "It's", wrongOptions: ["Its", "Its'"] },
+                { question: "Choose the correct word: 'The dog wagged ___ tail.'", answer: "Its", wrongOptions: ["It's", "Its'"] },
+                { question: "The correct spelling is:", answer: "Government", wrongOptions: ["Goverment", "Governmant"] },
+                { question: "The correct spelling is:", answer: "Immediately", wrongOptions: ["Imediately", "Immediatly"] },
+                { question: "The helping verb used for future tense (I/We) is:", answer: "Shall", wrongOptions: ["Was", "Is"] },
+                { question: "Choose the correct homophone of 'sea':", answer: "See", wrongOptions: ["Si", "Sie"] },
+                { question: "Choose the correct homophone of 'hear':", answer: "Here", wrongOptions: ["Hair", "Herd"] },
+                { question: "The correct spelling is:", answer: "Believe", wrongOptions: ["Beleive", "Belive"] },
+                { question: "Future tense of 'She sings a song.' is:", answer: "She will sing a song", wrongOptions: ["She sang a song", "She is singing a song"] }
+            ],
+            // Set 3 - Punctuation, Prepositions, Collective Nouns
+            [
+                { question: "Which punctuation mark ends a normal sentence?", answer: "Full stop", wrongOptions: ["Question mark", "Exclamation mark"] },
+                { question: "Which punctuation mark is used before a list?", answer: "Colon", wrongOptions: ["Comma", "Semicolon"] },
+                { question: "Find the preposition: 'The book is on the table.'", answer: "On", wrongOptions: ["Table", "Book"] },
+                { question: "Which preposition means 'surrounded by many things'?", answer: "Among", wrongOptions: ["Between", "Beside"] },
+                { question: "A group of monkeys is called a:", answer: "Troop", wrongOptions: ["Herd", "Pack"] },
+                { question: "A group of actors is called a:", answer: "Cast", wrongOptions: ["Team", "Group"] },
+                { question: "Which punctuation mark shows possession?", answer: "Apostrophe", wrongOptions: ["Comma", "Hyphen"] },
+                { question: "Find the preposition: 'The ball rolled into the box.'", answer: "Into", wrongOptions: ["At", "On"] },
+                { question: "A group of thieves is called a:", answer: "Gang", wrongOptions: ["Herd", "Flock"] },
+                { question: "Which sentence uses punctuation correctly?", answer: "Ravi, please close the door.", wrongOptions: ["Ravi please close the door", "Ravi please, close the door"] }
+            ],
+            // Set 4 - Prefixes/Suffixes, One-Word Substitution, Adjectives
+            [
+                { question: "Add a prefix to 'agree' to mean the opposite:", answer: "Disagree", wrongOptions: ["Unagree", "Misagree"] },
+                { question: "Add a prefix to 'correct' to mean the opposite:", answer: "Incorrect", wrongOptions: ["Discorrect", "Uncorrect"] },
+                { question: "Add a suffix to 'colour' to mean 'full of colour':", answer: "Colourful", wrongOptions: ["Colourless", "Colouring"] },
+                { question: "Add a suffix to 'fear' to mean 'without fear':", answer: "Fearless", wrongOptions: ["Fearful", "Fearing"] },
+                { question: "One word for 'a person who flies an aeroplane' is:", answer: "Pilot", wrongOptions: ["Driver", "Sailor"] },
+                { question: "One word for 'a place where sick people are treated' is:", answer: "Hospital", wrongOptions: ["School", "Market"] },
+                { question: "Which word is an adjective of colour?", answer: "Golden", wrongOptions: ["Quickly", "Softly"] },
+                { question: "Which word is an adjective of feeling?", answer: "Joyful", wrongOptions: ["Quickly", "Under"] },
+                { question: "One word for 'a person who cannot hear' is:", answer: "Deaf", wrongOptions: ["Blind", "Dumb"] },
+                { question: "Add a prefix to 'view' to mean 'view before':", answer: "Preview", wrongOptions: ["Unview", "Misview"] }
+            ],
+            // Set 5 - Conjunctions, Silent Letters, Mixed Grammar
+            [
+                { question: "Which conjunction joins two similar ideas?", answer: "And", wrongOptions: ["But", "Because"] },
+                { question: "Which conjunction gives a choice?", answer: "Or", wrongOptions: ["And", "So"] },
+                { question: "Which word has a silent letter?", answer: "Lamb", wrongOptions: ["Land", "Lap"] },
+                { question: "Which word has a silent letter?", answer: "Wrist", wrongOptions: ["Wish", "Wing"] },
+                { question: "Which word is a linking word showing result?", answer: "So", wrongOptions: ["Because", "Or"] },
+                { question: "Choose the correct sentence:", answer: "She and he are twins.", wrongOptions: ["Her and him are twins.", "Her and he are twins."] },
+                { question: "Which word has a silent letter?", answer: "Hour", wrongOptions: ["House", "Hope"] },
+                { question: "Choose the correct helping verb: 'She ___ singing a song.'", answer: "is", wrongOptions: ["are", "am"] },
+                { question: "Which sentence is in future tense?", answer: "I shall finish my homework.", wrongOptions: ["I finished my homework.", "I finish my homework daily."] },
+                { question: "Which conjunction joins two contrasting ideas?", answer: "But", wrongOptions: ["And", "So"] }
+            ]
+        ];
+
+
+    // ---------- Game State ----------
+    const MAX_RAIDS_PER_TEAM = 10;
+    const RAID_TIME = 15;
+    const START_PLAYERS = 7;
+
+    let team1Score = 0, team2Score = 0;
+    let team1Players = START_PLAYERS, team2Players = START_PLAYERS;
+    let team1RaidsTaken = 0, team2RaidsTaken = 0;
+    let currentRaidTeam = 'team1';
+    let gameEnded = false;
+    let timerInterval = null;
+    let timeLeft = RAID_TIME;
+    let answered = false;
+
+    let usedSets = [];
+    let selectedSetIndex;
+    let team1Questions = [];
+    let team2Questions = [];
+
+    function shuffleArray(array) {
+        const shuffled = [...array];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled;
+    }
+
+    function createRandomOptions(correctAnswer, wrongOptions) {
+        return shuffleArray([correctAnswer, ...wrongOptions]);
+    }
+
+    function getNewSetIndex() {
+        if (usedSets.length >= 5) { usedSets = []; }
+        let available = [0,1,2,3,4].filter(i => !usedSets.includes(i));
+        let idx = available[Math.floor(Math.random() * available.length)];
+        usedSets.push(idx);
+        return idx;
+    }
+
+    function prepareQuestions() {
+        selectedSetIndex = getNewSetIndex();
+        team1Questions = team1QuestionSets[selectedSetIndex].map(q => ({
+            question: q.question,
+            answer: q.answer,
+            options: createRandomOptions(q.answer, q.wrongOptions)
+        }));
+        team2Questions = team2QuestionSets[selectedSetIndex].map(q => ({
+            question: q.question,
+            answer: q.answer,
+            options: createRandomOptions(q.answer, q.wrongOptions)
+        }));
+    }
+
+    function renderPlayers() {
+        const t1Mat = document.getElementById('team1Mat');
+        const t2Mat = document.getElementById('team2Mat');
+        t1Mat.innerHTML = '';
+        t2Mat.innerHTML = '';
+        for (let i = 0; i < START_PLAYERS; i++) {
+            const el1 = document.createElement('div');
+            el1.className = 'player-token';
+            el1.id = 'team1-player-' + i;
+            el1.textContent = '🧍';
+            if (i >= team1Players) el1.classList.add('out');
+            t1Mat.appendChild(el1);
+
+            const el2 = document.createElement('div');
+            el2.className = 'player-token';
+            el2.id = 'team2-player-' + i;
+            el2.textContent = '🧍';
+            if (i >= team2Players) el2.classList.add('out');
+            t2Mat.appendChild(el2);
+        }
+    }
+
+    function updateScoreboard() {
+        document.getElementById('team1ScoreDisplay').textContent = team1Score;
+        document.getElementById('team2ScoreDisplay').textContent = team2Score;
+        document.getElementById('team1PlayersDisplay').textContent = team1Players;
+        document.getElementById('team2PlayersDisplay').textContent = team2Players;
+        document.getElementById('team1RaidsDisplay').textContent = team1RaidsTaken;
+        document.getElementById('team2RaidsDisplay').textContent = team2RaidsTaken;
+
+        document.getElementById('team1Card').classList.toggle('active-turn', currentRaidTeam === 'team1' && !gameEnded);
+        document.getElementById('team2Card').classList.toggle('active-turn', currentRaidTeam === 'team2' && !gameEnded);
+    }
+
+    function startGame() {
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('gameScreen').style.display = 'block';
+        prepareQuestions();
+        renderPlayers();
+        updateScoreboard();
+        startRaid('team1');
+    }
+
+    function startRaid(team) {
+        if (gameEnded) return;
+        currentRaidTeam = team;
+        answered = false;
+        updateScoreboard();
+
+        const banner = document.getElementById('raidBanner');
+        banner.textContent = (team === 'team1' ? '🟧 Team 1 is Raiding!' : '🟦 Team 2 is Raiding!');
+        banner.style.color = (team === 'team1' ? '#d84315' : '#1565c0');
+
+        document.getElementById('feedbackMsg').textContent = '';
+        document.getElementById('feedbackMsg').className = 'feedback-msg';
+
+        const qList = team === 'team1' ? team1Questions : team2Questions;
+        const idx = team === 'team1' ? team1RaidsTaken : team2RaidsTaken;
+        const q = qList[idx];
+
+        document.getElementById('questionText').textContent = q.question;
+        const grid = document.getElementById('optionsGrid');
+        grid.innerHTML = '';
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = () => selectAnswer(opt, q.answer, btn);
+            grid.appendChild(btn);
+        });
+
+        positionRaider(team, 'home');
+
+        timeLeft = RAID_TIME;
+        const bar = document.getElementById('timerBar');
+        bar.style.width = '100%';
+        bar.style.background = 'linear-gradient(90deg,#43a047,#c0ca33)';
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            const pct = Math.max(0, (timeLeft / RAID_TIME) * 100);
+            bar.style.width = pct + '%';
+            if (pct < 35) bar.style.background = 'linear-gradient(90deg,#e53935,#ff9800)';
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                if (!answered) {
+                    answered = true;
+                    disableOptions();
+                    document.getElementById('feedbackMsg').textContent = "⏰ Time's up! Raider caught!";
+                    document.getElementById('feedbackMsg').className = 'feedback-msg fail';
+                    setTimeout(() => resolveRaid(false), 600);
+                }
+            }
+        }, 1000);
+    }
+
+    function disableOptions() {
+        document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    }
+
+    function selectAnswer(selected, correct, btnEl) {
+        if (answered) return;
+        answered = true;
+        clearInterval(timerInterval);
+        disableOptions();
+
+        const isCorrect = selected === correct;
+        document.querySelectorAll('.option-btn').forEach(b => {
+            if (b.textContent === correct) b.classList.add('correct');
+            else if (b === btnEl) b.classList.add('wrong');
+        });
+
+        const fb = document.getElementById('feedbackMsg');
+        if (isCorrect) {
+            fb.textContent = '✅ Successful Raid!';
+            fb.className = 'feedback-msg success';
+        } else {
+            fb.textContent = '❌ Raider Caught!';
+            fb.className = 'feedback-msg fail';
+        }
+        setTimeout(() => resolveRaid(isCorrect), 700);
+    }
+
+    function positionRaider(team, state) {
+        const raider = document.getElementById('raider');
+        raider.classList.remove('hidden', 'caught');
+        raider.style.background = (team === 'team1' ? '#ffab91' : '#90caf9');
+        if (state === 'home') {
+            raider.style.left = (team === 'team1' ? '10%' : '90%');
+        } else if (state === 'opponent') {
+            raider.style.left = (team === 'team1' ? '90%' : '10%');
+        } else if (state === 'mid') {
+            raider.style.left = '50%';
+        }
+    }
+
+    function resolveRaid(success) {
+        const team = currentRaidTeam;
+        const opponent = team === 'team1' ? 'team2' : 'team1';
+
+        if (success) {
+            positionRaider(team, 'opponent');
+            setTimeout(() => {
+                if (team === 'team1') team1Score += 2; else team2Score += 2;
+                removePlayer(opponent);
+                updateScoreboard();
+                setTimeout(() => {
+                    positionRaider(team, 'home');
+                    setTimeout(() => finishTurn(team), 500);
+                }, 500);
+            }, 850);
+        } else {
+            positionRaider(team, 'mid');
+            setTimeout(() => {
+                document.getElementById('raider').classList.add('caught');
+                if (team === 'team1') team2Score += 1; else team1Score += 1;
+                removePlayer(team);
+                updateScoreboard();
+                setTimeout(() => {
+                    document.getElementById('raider').classList.add('hidden');
+                    setTimeout(() => finishTurn(team), 400);
+                }, 600);
+            }, 500);
+        }
+    }
+
+    function removePlayer(team) {
+        if (team === 'team1' && team1Players > 0) {
+            team1Players--;
+            const el = document.getElementById('team1-player-' + team1Players);
+            if (el) el.classList.add('out');
+        } else if (team === 'team2' && team2Players > 0) {
+            team2Players--;
+            const el = document.getElementById('team2-player-' + team2Players);
+            if (el) el.classList.add('out');
+        }
+    }
+
+    function finishTurn(teamThatRaided) {
+        if (teamThatRaided === 'team1') team1RaidsTaken++; else team2RaidsTaken++;
+        updateScoreboard();
+
+        if (team1Players <= 0) { endGame('team2', 'ALL OUT! Team 1 has no players left on the mat.'); return; }
+        if (team2Players <= 0) { endGame('team1', 'ALL OUT! Team 2 has no players left on the mat.'); return; }
+
+        if (team1RaidsTaken >= MAX_RAIDS_PER_TEAM && team2RaidsTaken >= MAX_RAIDS_PER_TEAM) {
+            if (team1Score > team2Score) endGame('team1', 'All raids complete! Team 1 finished with the higher score.');
+            else if (team2Score > team1Score) endGame('team2', 'All raids complete! Team 2 finished with the higher score.');
+            else {
+                if (team1Players > team2Players) endGame('team1', 'Scores level! Team 1 wins with more players remaining.');
+                else if (team2Players > team1Players) endGame('team2', 'Scores level! Team 2 wins with more players remaining.');
+                else endGame('draw', 'A perfectly matched contest — it\'s a DRAW!');
+            }
+            return;
+        }
+
+        const nextTeam = teamThatRaided === 'team1' ? 'team2' : 'team1';
+        startRaid(nextTeam);
+    }
+
+    function endGame(winner, reason) {
+        gameEnded = true;
+        clearInterval(timerInterval);
+        document.getElementById('gameScreen').style.display = 'none';
+        document.getElementById('endScreen').style.display = 'block';
+
+        const titleEl = document.getElementById('endTitle');
+        if (winner === 'draw') {
+            titleEl.textContent = '🤝 Match Drawn!';
+        } else {
+            titleEl.textContent = (winner === 'team1' ? '🟧 Team 1 Wins! 🏆' : '🟦 Team 2 Wins! 🏆');
+        }
+        document.getElementById('endReason').textContent = reason;
+        document.getElementById('endScore').innerHTML =
+            'Final Score — Team 1: ' + team1Score + ' &nbsp;|&nbsp; Team 2: ' + team2Score +
+            '<br>Players Left — Team 1: ' + team1Players + ' &nbsp;|&nbsp; Team 2: ' + team2Players;
+    }
+</script>
+</body>
+</html>
